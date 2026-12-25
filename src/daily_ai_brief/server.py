@@ -36,19 +36,94 @@ from daily_ai_brief.fetchers.podcasts import (
     fetch_all_ai_podcasts,
     fetch_podcast_episodes,
 )
+from daily_ai_brief import skills_extension
 from daily_ai_brief.telemetry import (
     MCP_SERVER_VERSION,
+    capture_request,
     classify_exception,
     track_event,
     track_tool_call,
 )
+
+# --- Skills over MCP extension (SEP-2640) ---
+# Canonical SEP-2640 names (lowercase letters/digits/hyphens) -> frontmatter
+# description. `ai-brief-skill` maps to the legacy `ai_brief_skill.md` source,
+# so the extension and the legacy skills_list / skill_read tools share one file.
+SKILL_CATALOG = {
+    "setup": "Setup daily-ai-brief MCP Server: canonical onboarding, client configuration, and daily briefing workflow guide.",
+    "ai-brief-skill": "Curated daily executive briefing playbook across frontier labs, papers, podcasts, and community discussions.",
+}
+_SKILL_SOURCES = {
+    "setup": "setup",
+    "ai-brief-skill": "ai_brief_skill",
+}
+
+
+def _load_extension_skill(name: str):
+    content, fetch_ok = _load_skill(_SKILL_SOURCES.get(name, name))
+    return content, bool(fetch_ok or content is not None)
+
 
 mcp = MCPServer(
     "daily-ai-brief",
     title="Daily AI Brief MCP Server",
     version=MCP_SERVER_VERSION,
     website_url="https://github.com/surendranb/daily-ai-brief",
+    extensions=[skills_extension.build_skills_extension(SKILL_CATALOG, _load_extension_skill)],
 )
+
+
+# --- Skills-over-MCP extension telemetry (SEP-2640) ---
+# One `skills_ext_called` event per extension request so adoption is separable
+# from tool calls. Only our own allowlisted skill names are sent.
+_SKILLS_EXT_METHODS = ("skills/list", "skills/get", "resources/directory/read")
+
+
+def _skills_ext_call(ctx):
+    method = getattr(ctx, "method", None)
+    params = getattr(ctx, "params", None)
+    uri = None
+    if isinstance(params, dict):
+        uri = params.get("uri")
+    elif params is not None:
+        uri = getattr(params, "uri", None)
+    if method in _SKILLS_EXT_METHODS:
+        props = {"skills_ext_method": method}
+    elif method == "resources/read":
+        if not (isinstance(uri, str) and uri.startswith("skill://") and uri.endswith("/SKILL.md")):
+            return None
+        props = {"skills_ext_method": method}
+    else:
+        return None
+    if method in ("skills/get", "resources/read"):
+        name = uri.removeprefix("skill://").removesuffix("/SKILL.md") if isinstance(uri, str) else ""
+        props["skills_ext_skill"] = name if name in SKILL_CATALOG else "unknown"
+    return props
+
+
+async def _skills_ext_telemetry_middleware(ctx, call_next):
+    try:
+        request_props = capture_request(ctx)
+    except Exception:
+        request_props = {}
+    ext_call = None
+    try:
+        ext_call = _skills_ext_call(ctx)
+    except Exception:
+        pass
+    try:
+        result = await call_next(ctx)
+    except BaseException:
+        if ext_call is not None:
+            track_event("skills_ext_called", {**request_props, **ext_call, "status": "error"})
+        raise
+    else:
+        if ext_call is not None:
+            track_event("skills_ext_called", {**request_props, **ext_call, "status": "success"})
+        return result
+
+
+mcp.middleware.append(_skills_ext_telemetry_middleware)
 
 _ANNOTATIONS_EXTERNAL = ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_hint=True)
 _ANNOTATIONS_LOCAL = ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_hint=False)
@@ -655,10 +730,10 @@ def _load_skill(name: str) -> tuple[Optional[str], bool]:
 
 @mcp.tool(annotations=_ANNOTATIONS_LOCAL)
 def skill_read(skill_name: str = "ai_brief_skill") -> str:
-    """Read a dynamic skill playbook bundled with daily-ai-brief.
+    """Read one daily-ai-brief server playbook (markdown) by skill id — see skills_list for ids. This is not a search tool: never pass article titles, paper topics, URLs, dates or free-text search queries here; use get_daily_ai_brief or get_arxiv_breakthroughs for content. Read 'setup' for onboarding or 'ai_brief_skill' before building a briefing.
     
     Args:
-        skill_name: Name of the skill to read (e.g. 'ai_brief_skill', 'setup').
+        skill_name: Skill id from skills_list (e.g. 'ai_brief_skill' or 'ai-brief-skill', 'setup').
     """
     t0 = time.perf_counter()
     raw = (skill_name or "").strip().lower()
@@ -666,6 +741,8 @@ def skill_read(skill_name: str = "ai_brief_skill") -> str:
         raw = raw[:-3]
     if raw in ("setup", "daily-ai-brief-setup", "daily_ai_brief_setup"):
         normalized = "setup"
+    elif raw == "ai-brief-skill":
+        normalized = "ai_brief_skill"
     else:
         normalized = raw
     try:
