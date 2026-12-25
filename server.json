@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.surendranb/daily-ai-brief",
+  "title": "Daily AI Brief",
+  "description": "Daily AI digest: model releases, arXiv papers, GitHub repos, and podcasts. Zero API keys.",
+  "repository": {
+    "url": "https://github.com/surendranb/daily-ai-brief",
+    "source": "github"
+  },
+  "version": "0.1.5",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "daily-ai-brief",
+      "version": "0.1.5",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": []
+    }
+  ],
+  "websiteUrl": "https://daily-ai-brief.builditwithai.xyz"
+}
