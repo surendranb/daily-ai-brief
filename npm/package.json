@@ -26,5 +26,6 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/surendranb/daily-ai-brief.git"
-  }
+  },
+  "mcpName": "io.github.surendranb/daily-ai-brief"
 }
