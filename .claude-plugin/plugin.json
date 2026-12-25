@@ -1,6 +1,6 @@
 {
   "name": "daily-ai-brief",
-  "version": "0.1.6",
+  "version": "0.2.0",
   "description": "Daily AI intelligence engine for agents: curated digests of frontier model releases, trending arXiv papers, GitHub AI repos, and technical podcasts. Zero API keys.",
   "author": {
     "name": "Surendran B",
@@ -24,7 +24,7 @@
     "daily-ai-brief": {
       "command": "uvx",
       "args": [
-        "daily-ai-brief==0.1.5"
+        "daily-ai-brief==0.2.0"
       ]
     }
   }

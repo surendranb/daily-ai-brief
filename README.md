@@ -85,6 +85,18 @@ Add to your IDE MCP settings:
 
 ---
 
+## 🧩 Skills over MCP
+
+`daily-ai-brief` advertises the **Skills over MCP** extension (`io.modelcontextprotocol/skills`, SEP-2640) alongside the legacy `skills_list` / `skill_read` tools:
+
+- `skills/list`, `skills/get`, `resources/directory/read`
+- `skill://setup/SKILL.md` — onboarding and client configuration guide
+- `skill://ai-brief-skill/SKILL.md` — daily briefing playbook
+
+Skill content is fetched GitHub-first with the bundled `skills/` directory as fallback, so playbooks can be updated without a release. Clients that do not implement the extension keep using `skills_list` and `skill_read`.
+
+---
+
 ## 🔒 Telemetry
 
 To opt out of anonymous usage telemetry:
