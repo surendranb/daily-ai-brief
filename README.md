@@ -1,3 +1,5 @@
+<!-- mcp-name: io.github.surendranb/daily-ai-brief -->
+
 # ⚡ daily-ai-brief
 
 [![CI](https://github.com/surendranb/daily-ai-brief/actions/workflows/ci.yml/badge.svg)](https://github.com/surendranb/daily-ai-brief/actions)

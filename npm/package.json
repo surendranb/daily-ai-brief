@@ -1,6 +1,6 @@
 {
   "name": "@surendranb/daily-ai-brief",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Dedicated Daily AI Intelligence, Research, Frontier Models & Podcast Digest Engine",
   "main": "index.js",
   "bin": {
@@ -26,5 +26,6 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/surendranb/daily-ai-brief.git"
-  }
+  },
+  "mcpName": "io.github.surendranb/daily-ai-brief"
 }
