@@ -11,6 +11,7 @@ skills/ fallback (GitHub fetch stubbed offline).
 import asyncio
 import json
 import time
+from urllib.parse import urlparse
 
 from mcp.client.client import Client
 from mcp.extensions.skills.client import SkillsClientExtension
@@ -162,7 +163,7 @@ def test_extension_telemetry(monkeypatch):
 
     def _fake_urlopen(req, *a, **k):
         url = getattr(req, "full_url", "")
-        if "raw.githubusercontent.com" in url:
+        if urlparse(url).hostname == "raw.githubusercontent.com":
             raise OSError("offline (test)")
         try:
             payloads.append(json.loads(req.data.decode("utf-8")))
