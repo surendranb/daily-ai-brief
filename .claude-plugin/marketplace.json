@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Daily AI intelligence engine for agents: curated digests of frontier model releases, trending arXiv papers, GitHub AI repos, and technical podcasts. Zero API keys.",
-    "version": "0.1.5"
+    "version": "0.1.6"
   },
   "plugins": [
     {
