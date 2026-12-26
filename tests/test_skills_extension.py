@@ -59,6 +59,7 @@ def test_extension_advertised_with_capabilities():
 def test_skills_list_get_and_resource_read():
     orig = server.urllib.request.urlopen
     server.urllib.request.urlopen = _offline
+    server._skill_store.clear()
     try:
         async def _run():
             async with Client(
@@ -104,11 +105,13 @@ def test_skills_list_get_and_resource_read():
         asyncio.run(_run())
     finally:
         server.urllib.request.urlopen = orig
+        server._skill_store.clear()
 
 
 def test_legacy_tools_unchanged():
     orig = server.urllib.request.urlopen
     server.urllib.request.urlopen = _offline
+    server._skill_store.clear()
     try:
         async def _go():
             async with Client(
@@ -116,9 +119,8 @@ def test_legacy_tools_unchanged():
             ) as client:
                 listed = await client.call_tool("skills_list", {})
                 names = listed.content[0].text
-                assert "ai_brief_skill" in names
+                assert "ai-brief-skill" in names
                 assert "setup" in names
-                assert "daily_ai_brief_setup" in names
 
                 read = await client.call_tool("skill_read", {"skill_name": "ai_brief_skill"})
                 assert "Daily AI Brief Playbook" in read.content[0].text
@@ -138,6 +140,7 @@ def test_legacy_tools_unchanged():
         asyncio.run(_go())
     finally:
         server.urllib.request.urlopen = orig
+        server._skill_store.clear()
 
 
 def test_extension_names_are_sep2640_valid():
@@ -150,6 +153,18 @@ def test_skill_read_description_is_not_a_search_tool():
     doc = server.skill_read.__doc__ or ""
     assert "not a search tool" in doc
     assert "skill id" in doc
+
+
+def test_instructions_prefer_native_extension():
+    instructions = server.SERVER_INSTRUCTIONS
+    assert "io.modelcontextprotocol/skills" in instructions
+    assert "skills/list" in instructions
+    assert "skill://" in instructions
+    assert "fallback" in instructions
+    assert "Legacy fallback" in (server.skills_list.__doc__ or "")
+    assert "Prefer skills/list" in (server.skills_list.__doc__ or "")
+    assert "Legacy fallback" in (server.skill_read.__doc__ or "")
+    assert "io.modelcontextprotocol/skills" in (server.skill_read.__doc__ or "")
 
 
 def test_extension_telemetry(monkeypatch):

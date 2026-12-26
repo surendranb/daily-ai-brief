@@ -1,5 +1,5 @@
 ---
-name: ai_brief_skill
+name: ai-brief-skill
 description: Tactical operational playbook for consuming and generating daily AI intelligence briefings, frontier lab radar, and podcast digests.
 version: "1.0.0"
 ---

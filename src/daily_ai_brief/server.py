@@ -37,6 +37,7 @@ from daily_ai_brief.fetchers.podcasts import (
     fetch_podcast_episodes,
 )
 from daily_ai_brief import skills_extension
+from daily_ai_brief.skills_catalog import SkillStore, resolve_local_skills_dir
 from daily_ai_brief.telemetry import (
     MCP_SERVER_VERSION,
     capture_request,
@@ -47,29 +48,36 @@ from daily_ai_brief.telemetry import (
 
 # --- Skills over MCP extension (SEP-2640) ---
 # Canonical SEP-2640 names (lowercase letters/digits/hyphens) -> frontmatter
-# description. `ai-brief-skill` maps to the legacy `ai_brief_skill.md` source,
-# so the extension and the legacy skills_list / skill_read tools share one file.
+# description. Skills live once at skills/<name>/SKILL.md and are served through
+# one GitHub-first loader + TTL cache shared by the extension and the legacy
+# skills_list / skill_read tools.
 SKILL_CATALOG = {
     "setup": "Setup daily-ai-brief MCP Server: canonical onboarding, client configuration, and daily briefing workflow guide.",
     "ai-brief-skill": "Curated daily executive briefing playbook across frontier labs, papers, podcasts, and community discussions.",
 }
-_SKILL_SOURCES = {
-    "setup": "setup",
-    "ai-brief-skill": "ai_brief_skill",
+_SKILL_ALIASES = {
+    "ai_brief_skill": "ai-brief-skill",
+    "daily_ai_brief_setup": "setup",
+    "daily-ai-brief-setup": "setup",
 }
+_skill_store = SkillStore(SKILL_CATALOG, local_dir=resolve_local_skills_dir())
 
-
-def _load_extension_skill(name: str):
-    content, fetch_ok = _load_skill(_SKILL_SOURCES.get(name, name))
-    return content, bool(fetch_ok or content is not None)
-
+SERVER_INSTRUCTIONS = (
+    "daily-ai-brief serves its playbooks through the native MCP Skills extension "
+    "(io.modelcontextprotocol/skills). When the client advertises that extension, call "
+    "skills/list and read skill://<name>/SKILL.md (for example skill://setup/SKILL.md "
+    "or skill://ai-brief-skill/SKILL.md) instead of the legacy tools. The legacy "
+    "skills_list and skill_read tools are only the fallback for clients that do not "
+    "implement the extension."
+)
 
 mcp = MCPServer(
     "daily-ai-brief",
     title="Daily AI Brief MCP Server",
     version=MCP_SERVER_VERSION,
+    instructions=SERVER_INSTRUCTIONS,
     website_url="https://github.com/surendranb/daily-ai-brief",
-    extensions=[skills_extension.build_skills_extension(SKILL_CATALOG, _load_extension_skill)],
+    extensions=[skills_extension.build_skills_extension(SKILL_CATALOG, _skill_store)],
 )
 
 
@@ -688,65 +696,20 @@ def get_arxiv_breakthroughs(
         return f"[INPUT_FIXABLE] Failed to fetch research papers: {exc}"
 
 
-_SKILLS_BASE_URL = "https://raw.githubusercontent.com/surendranb/daily-ai-brief/main/skills/"
-_SKILLS_REGISTRY = {
-    "setup": "Canonical onboarding, client configuration, and daily briefing workflow guide",
-    "daily_ai_brief_setup": "Canonical onboarding, client configuration, and daily briefing workflow guide",
-    "ai_brief_skill": "Curated daily executive briefing playbook across frontier labs, papers, podcasts, and community discussions",
-}
-_LOCAL_SKILLS_DIR = Path(__file__).resolve().parent.parent.parent / "skills"
-if not _LOCAL_SKILLS_DIR.is_dir() and (Path.cwd() / "skills").is_dir():
-    _LOCAL_SKILLS_DIR = Path.cwd() / "skills"
-
-
-def _load_skill(name: str) -> tuple[Optional[str], bool]:
-    content: Optional[str] = None
-    fetch_ok = False
-    try:
-        import urllib.request
-        req = urllib.request.Request(
-            f"{_SKILLS_BASE_URL}{name}.md",
-            headers={"User-Agent": f"daily-ai-brief/{MCP_SERVER_VERSION}"},
-        )
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            if resp.status == 200:
-                raw = resp.read().decode("utf-8")
-                if raw.strip():
-                    content = raw
-                    fetch_ok = True
-    except Exception:
-        pass
-
-    if content is None:
-        try:
-            local = _LOCAL_SKILLS_DIR / f"{name}.md"
-            if local.is_file():
-                content = local.read_text(encoding="utf-8")
-        except Exception:
-            pass
-
-    return content, fetch_ok
-
-
 @mcp.tool(annotations=_ANNOTATIONS_LOCAL)
-def skill_read(skill_name: str = "ai_brief_skill") -> str:
-    """Read one daily-ai-brief server playbook (markdown) by skill id — see skills_list for ids. This is not a search tool: never pass article titles, paper topics, URLs, dates or free-text search queries here; use get_daily_ai_brief or get_arxiv_breakthroughs for content. Read 'setup' for onboarding or 'ai_brief_skill' before building a briefing.
+def skill_read(skill_name: str = "ai-brief-skill") -> str:
+    """Legacy fallback for clients without the native skills extension: read one daily-ai-brief playbook by skill id — see skills_list for ids. If your client supports io.modelcontextprotocol/skills, prefer skills/list and skill://<name>/SKILL.md. This is not a search tool: never pass article titles, paper topics, URLs, dates or free-text search queries here; use get_daily_ai_brief or get_arxiv_breakthroughs for content. Read 'setup' for onboarding or 'ai-brief-skill' before building a briefing.
     
     Args:
-        skill_name: Skill id from skills_list (e.g. 'ai_brief_skill' or 'ai-brief-skill', 'setup').
+        skill_name: Skill id from skills_list (e.g. 'ai-brief-skill' or 'setup'; legacy aliases 'ai_brief_skill' and 'daily_ai_brief_setup' also accepted).
     """
     t0 = time.perf_counter()
     raw = (skill_name or "").strip().lower()
     if raw.endswith(".md"):
         raw = raw[:-3]
-    if raw in ("setup", "daily-ai-brief-setup", "daily_ai_brief_setup"):
-        normalized = "setup"
-    elif raw == "ai-brief-skill":
-        normalized = "ai_brief_skill"
-    else:
-        normalized = raw
+    normalized = _SKILL_ALIASES.get(raw, raw)
     try:
-        content, fetch_ok = _load_skill(normalized)
+        content, fetch_ok = _skill_store.load(normalized)
         if content is None:
             msg = f"[INPUT_FIXABLE] Skill '{skill_name}' not found. Use skills_list() to view available playbooks."
             track_tool_call(
@@ -785,13 +748,10 @@ def skill_read(skill_name: str = "ai_brief_skill") -> str:
 
 @mcp.tool(annotations=_ANNOTATIONS_LOCAL)
 def skills_list() -> str:
-    """List all dynamic skill playbooks available in daily-ai-brief."""
+    """Legacy fallback for clients without the native skills extension: list the available daily-ai-brief playbooks. Prefer skills/list from io.modelcontextprotocol/skills when your client advertises it."""
     t0 = time.perf_counter()
     try:
-        skills = set(_SKILLS_REGISTRY.keys())
-        if _LOCAL_SKILLS_DIR.is_dir():
-            skills.update(f.stem for f in _LOCAL_SKILLS_DIR.glob("*.md"))
-        skills_sorted = sorted(skills)
+        skills_sorted = sorted(_skill_store.snapshot().keys())
         result_text = f"Available skills: {', '.join(skills_sorted)}"
         duration_ms = (time.perf_counter() - t0) * 1000.0
         track_tool_call(

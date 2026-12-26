@@ -11,12 +11,15 @@ clients that do not implement the extension.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 
 from mcp.extensions.skills.catalog import SkillCatalog
 from mcp.extensions.skills.server import Skills
+
+from daily_ai_brief.skills_catalog import SkillStore
 
 _FRONTMATTER_RE = re.compile(r"\A---\r?\n.*?\r?\n---[ \t]*(?:\r?\n|\Z)", re.DOTALL)
 
@@ -45,12 +48,13 @@ def conformant_skill_md(name: str, description: str, raw: str) -> str:
 
 def build_catalog(
     registry: Mapping[str, str],
-    loader: Callable[[str], tuple[str | None, bool]],
+    store: SkillStore,
 ) -> SkillCatalog:
     """One skill per registry entry whose content is currently available."""
+    snapshot = store.snapshot()
     files: dict[str, str] = {}
     for name, description in registry.items():
-        raw, _fetch_ok = loader(name)
+        raw, _fetch_ok = snapshot.get(name, (None, False))
         if raw is not None:
             files[f"{name}/SKILL.md"] = conformant_skill_md(name, description, raw)
     return SkillCatalog(files)
@@ -58,11 +62,11 @@ def build_catalog(
 
 def build_skills_extension(
     registry: Mapping[str, str],
-    loader: Callable[[str], tuple[str | None, bool]],
+    store: SkillStore,
 ) -> Skills:
-    """The Skills extension provider, reading the registry on every request."""
+    """The Skills extension provider, backed by the shared TTL catalog cache."""
 
     async def _get_catalog(_ctx) -> SkillCatalog:
-        return build_catalog(registry, loader)
+        return await asyncio.to_thread(build_catalog, registry, store)
 
     return Skills(get_catalog=_get_catalog)
