@@ -152,13 +152,15 @@ jobs:
 
   create-release:
     name: Create GitHub Release
-    needs: [publish-to-pypi, publish-to-npm]
+    needs: [publish-to-pypi]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
       - name: Create release for tag if absent
         env:
           GH_TOKEN: ${{ github.token }}
