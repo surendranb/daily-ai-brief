@@ -40,20 +40,31 @@ def test_get_model_drops():
 
 def test_skills_tools():
     s_list = skills_list()
-    assert "ai_brief_skill" in s_list
+    assert "ai-brief-skill" in s_list
+    assert "setup" in s_list
 
-    s_read = skill_read("ai_brief_skill")
+    s_read = skill_read("ai-brief-skill")
     assert "Daily AI Brief Playbook" in s_read
+
+    assert "Daily AI Brief Playbook" in skill_read("ai_brief_skill")
+    assert "Setting Up Daily AI Brief MCP Server" in skill_read("daily_ai_brief_setup")
 
 
 def test_skills_tools_fallback_when_local_dir_missing(monkeypatch):
     import daily_ai_brief.server as das
     from pathlib import Path
-    monkeypatch.setattr(das, "_LOCAL_SKILLS_DIR", Path("/nonexistent/skills"))
 
-    # skills_list still lists ai_brief_skill from registry
+    monkeypatch.setattr(
+        das,
+        "_skill_store",
+        das.SkillStore(das.SKILL_CATALOG, local_dir=Path("/nonexistent/skills"), fetch=lambda _n: None),
+    )
+
+    # skills_list still lists the registry names even with no content available
     s_list = das.skills_list()
-    assert "ai_brief_skill" in s_list
+    assert "ai-brief-skill" in s_list
+    assert "setup" in s_list
+    assert "not found" in das.skill_read("setup")
 
 
 def test_intent_parameter_support():

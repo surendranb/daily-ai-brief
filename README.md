@@ -100,7 +100,7 @@ Or add the server manually to Antigravity's MCP settings with the same `uvx dail
 - `skill://setup/SKILL.md` — onboarding and client configuration guide
 - `skill://ai-brief-skill/SKILL.md` — daily briefing playbook
 
-Skill content is fetched GitHub-first with the bundled `skills/` directory as fallback, so playbooks can be updated without a release. Clients that do not implement the extension keep using `skills_list` and `skill_read`.
+Skills use one canonical layout (`skills/<name>/SKILL.md`) and one GitHub-first loader shared by the extension and the legacy tools, with the bundled `skills/` directory as the offline fallback. The assembled catalog is built with a bounded thread pool and cached with a TTL, so repeated `skills/list` and `skills/get` calls do not hit GitHub. Server instructions tell models to prefer `skills/list` + `skill://<name>/SKILL.md` when their client advertises `io.modelcontextprotocol/skills`; `skills_list` and `skill_read` remain the fallback for clients without the extension.
 
 ---
 
