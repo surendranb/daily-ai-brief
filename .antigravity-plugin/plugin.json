@@ -1,0 +1,32 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "daily-ai-brief",
+  "displayName": "Daily AI Brief",
+  "version": "0.2.0",
+  "description": "Daily AI intelligence brief for agents: frontier model releases, trending arXiv papers, GitHub AI repos, and technical podcast insights. Zero API keys.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Give me today's daily AI brief across frontier labs, arXiv papers, GitHub repos, and podcasts",
+    "Show me the trending open-weight AI models on Hugging Face right now",
+    "Find this week's top arXiv breakthroughs in LLMs and AI agents"
+  ],
+  "author": {
+    "name": "Surendran B",
+    "url": "https://github.com/surendranb"
+  },
+  "homepage": "https://daily-ai-brief.builditwithai.xyz",
+  "repository": "https://github.com/surendranb/daily-ai-brief",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "ai",
+    "daily-brief",
+    "research",
+    "arxiv",
+    "arxiv-papers",
+    "newsletter",
+    "podcasts",
+    "frontier-models",
+    "agents"
+  ]
+}

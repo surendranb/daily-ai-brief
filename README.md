@@ -45,7 +45,7 @@ Add to `claude_desktop_config.json`:
 }
 ```
 
-### 💻 Cursor / Windsurf / Antigravity
+### 💻 Cursor / Windsurf
 Add to your IDE MCP settings:
 ```json
 {
@@ -57,6 +57,13 @@ Add to your IDE MCP settings:
   }
 }
 ```
+
+### 🛰️ Google Antigravity (Plugin)
+Install the packaged plugin from GitHub — it bundles the MCP server (`mcp_config.json`), logo, and manifest (`.antigravity-plugin/plugin.json`):
+```bash
+agy plugin install https://github.com/surendranb/daily-ai-brief
+```
+Or add the server manually to Antigravity's MCP settings with the same `uvx daily-ai-brief` config shown above.
 
 ---
 

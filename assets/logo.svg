@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Daily AI Brief">
+  <defs>
+    <linearGradient id="bg" x1="20" y1="20" x2="236" y2="236" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1b1f2a"/>
+      <stop offset="1" stop-color="#111318"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="104" y1="44" x2="156" y2="212" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7f9bff"/>
+      <stop offset="1" stop-color="#315cf5"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="208" height="208" rx="46" fill="url(#bg)"/>
+  <rect x="24" y="24" width="208" height="208" rx="46" fill="none" stroke="#e5e6e4" stroke-opacity="0.16" stroke-width="2"/>
+  <rect x="62" y="62" width="132" height="132" rx="18" fill="#fbfbfa"/>
+  <rect x="84" y="86" width="54" height="12" rx="6" fill="#111318"/>
+  <rect x="84" y="158" width="88" height="10" rx="5" fill="#c7c9c4"/>
+  <rect x="84" y="142" width="60" height="8" rx="4" fill="#dcdfd8"/>
+  <path d="M146 36 L94 134 H126 L110 220 L168 112 H134 Z" fill="url(#bolt)"/>
+</svg>

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "brief": {
+      "command": "uvx",
+      "args": [
+        "daily-ai-brief==0.2.0"
+      ]
+    }
+  }
+}
