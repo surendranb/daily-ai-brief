@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "daily-ai-brief",
   "displayName": "Daily AI Brief",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Daily AI intelligence brief for agents: frontier model releases, trending arXiv papers, GitHub AI repos, and technical podcast insights. Zero API keys.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

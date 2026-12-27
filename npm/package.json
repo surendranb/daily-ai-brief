@@ -1,6 +1,6 @@
 {
   "name": "@surendranb/daily-ai-brief",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Dedicated Daily AI Intelligence, Research, Frontier Models & Podcast Digest Engine",
   "main": "index.js",
   "bin": {
